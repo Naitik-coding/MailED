@@ -3,15 +3,24 @@ services:
     name: mailed
     runtime: docker
     plan: free
+    region: singapore
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: mailed-db
+          property: connectionString
       - key: SECRET_KEY
         generateValue: true
       - key: DEMO_ADMIN_PASSWORD
-        sync: false
+        generateValue: true
       - key: DEMO_STAFF_PASSWORD
-        sync: false
+        generateValue: true
+
+databases:
+  - name: mailed-db
+    plan: free
+    region: singapore
+    ipAllowList: []
