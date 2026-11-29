@@ -55,6 +55,11 @@ def get_gmail_credentials():
     Attempts to load Google OAuth credentials from token.json, environment variables, or credentials.json.
     Returns credentials object if valid, else None.
     """
+    if settings.hosted_mail_requested and (
+        len(settings.DEMO_ADMIN_PASSWORD) < 16 or len(settings.DEMO_STAFF_PASSWORD) < 16
+    ):
+        return None
+
     try:
         from google.oauth2.credentials import Credentials
         from google.auth.transport.requests import Request
@@ -167,6 +172,9 @@ def fetch_latest_unread_email(existing_message_ids: List[str]) -> Optional[Dict[
         except Exception as e:
             logger.error(f"Gmail API error while fetching messages: {e}")
             raise RuntimeError(f"Gmail API connection failed: {str(e)}")
+
+    if settings.hosted_mail_requested:
+        raise RuntimeError("Live Gmail could not connect. Check OAuth credentials and hosted account passwords.")
 
     # Fallback to simulated test inbox
     logger.info("Gmail credentials not active. Using sandbox test inbox queue.")

@@ -92,7 +92,16 @@ frontend_directory = os.getenv("MAILED_FRONTEND_DIR")
 @app.get("/", tags=["Root"])
 def root():
     if frontend_directory:
-        return FileResponse(Path(frontend_directory) / "index.html")
+        return FileResponse(
+            Path(frontend_directory) / "index.html",
+            headers={
+                "Content-Security-Policy": (
+                    "script-src 'self' https://cdn.tailwindcss.com; "
+                    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+                    "form-action 'self'; img-src 'self' data:"
+                )
+            },
+        )
     return {
         "message": f"Welcome to {settings.PROJECT_NAME}",
         "docs_url": "/docs",
@@ -100,5 +109,6 @@ def root():
     }
 
 if frontend_directory:
+    app.add_api_route("/index.html", root, include_in_schema=False)
     app.mount("/", StaticFiles(directory=frontend_directory), name="frontend")
 

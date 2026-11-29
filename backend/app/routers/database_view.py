@@ -11,7 +11,9 @@ from backend.app.schemas.database_view import DatabaseViewResponse
 
 router = APIRouter(prefix="/database", tags=["Database & Assignment View"])
 
-@router.get("/records", response_model=DatabaseViewResponse)
+from backend.app.services.auth_service import require_hosted_admin
+
+@router.get("/records", response_model=DatabaseViewResponse, dependencies=[Depends(require_hosted_admin)])
 def get_database_records(db: Session = Depends(get_db)):
     """
     Returns actual persisted backend records across all 5 core operational tables:

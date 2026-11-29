@@ -104,7 +104,20 @@ def get_current_user(token: Optional[str] = Depends(oauth2_scheme), db: Session 
         return None
     
     user = db.query(User).filter(User.username == username).first()
+    if user and (not user.is_active or not can_sign_in(user)):
+        return None
     return user
+
+def can_sign_in(user: User) -> bool:
+    return not settings.hosted_mail_requested or user.username in {
+        settings.DEMO_ADMIN_USERNAME, settings.DEMO_STAFF_USERNAME
+    }
+
+def require_hosted_user(user: Optional[User] = Depends(get_current_user)) -> Optional[User]:
+    return require_current_user(user) if settings.hosted else user
+
+def require_hosted_admin(user: Optional[User] = Depends(get_current_user)) -> Optional[User]:
+    return require_admin_user(require_current_user(user)) if settings.hosted else user
 
 def require_current_user(current_user: Optional[User] = Depends(get_current_user)) -> User:
     if not current_user:

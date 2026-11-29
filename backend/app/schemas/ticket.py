@@ -33,7 +33,7 @@ class TicketReplyCreate(BaseModel):
     body: str
     subject: Optional[str] = None
     recipient: Optional[str] = None
-    approve_and_send: bool = True  # Explicit staff approval flag
+    approve_and_send: bool = False
 
 class TicketReplyResponse(BaseModel):
     id: int

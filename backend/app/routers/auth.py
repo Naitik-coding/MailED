@@ -4,11 +4,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from backend.app.database import get_db
+from backend.app.config import settings
 from backend.app.models.user import User
 from backend.app.models.ticket import Ticket
 from backend.app.schemas.auth import UserLogin, UserRegister, UserResponse, Token
 from backend.app.services.auth_service import (
     verify_password,
+    can_sign_in,
+    require_hosted_admin,
     get_password_hash,
     create_access_token,
     require_current_user,
@@ -40,7 +43,7 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    if not user.is_active:
+    if not user.is_active or not can_sign_in(user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User account is deactivated."
@@ -56,6 +59,9 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
     Demo registration creates standard staff accounts without approval,
     but never grants administrator privileges automatically.
     """
+    if settings.hosted_mail_requested:
+        raise HTTPException(status_code=403, detail="Self-registration is disabled for the connected mailbox.")
+
     # Check if username or email already exists
     existing = db.query(User).filter(
         (User.username == user_in.username) | (User.email == user_in.email)
@@ -90,7 +96,7 @@ def get_me(current_user: User = Depends(require_current_user)):
     """Retrieve profile of the currently authenticated user."""
     return current_user
 
-@router.get("/users", response_model=List[Dict[str, Any]])
+@router.get("/users", response_model=List[Dict[str, Any]], dependencies=[Depends(require_hosted_admin)])
 def get_registered_users(db: Session = Depends(get_db)):
     """
     Retrieve registered staff and admin accounts for Staff Management view,
@@ -115,7 +121,7 @@ def get_registered_users(db: Session = Depends(get_db)):
         })
     return result
 
-@router.post("/seed-demo", response_model=Dict[str, Any])
+@router.post("/seed-demo", response_model=Dict[str, Any], dependencies=[Depends(require_hosted_admin)])
 def seed_demo(db: Session = Depends(get_db)):
     """Idempotently seed the official demo accounts (Staff and Admin)."""
     staff = seed_demo_staff(db)

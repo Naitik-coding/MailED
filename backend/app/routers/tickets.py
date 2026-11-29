@@ -16,20 +16,28 @@ from backend.app.schemas.ticket import (
     TicketReplyCreate,
     TicketReplyResponse
 )
-from backend.app.services.auth_service import get_current_user
+from backend.app.services.auth_service import require_hosted_user
+from backend.app.config import settings
 from backend.app.services.gmail_service import send_approved_gmail_reply
 
 router = APIRouter(prefix="/tickets", tags=["Tickets"])
+
+def visible_tickets(db: Session, user: Optional[User]):
+    query = db.query(Ticket)
+    if settings.hosted and user and user.role != "admin":
+        query = query.filter(Ticket.department == user.department)
+    return query
 
 @router.get("", response_model=List[TicketResponse])
 def get_tickets(
     department: Optional[str] = Query(None, description="Filter by department"),
     status: Optional[str] = Query(None, description="Filter by status"),
     search: Optional[str] = Query(None, description="Search query"),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(require_hosted_user)
 ):
     """Retrieve all tickets with optional filtering by department, status, or search term."""
-    query = db.query(Ticket)
+    query = visible_tickets(db, current_user)
 
     if department and department != "All Departments":
         query = query.filter(Ticket.department == department)
@@ -48,9 +56,13 @@ def get_tickets(
     return query.order_by(Ticket.created_at.desc()).all()
 
 @router.get("/{ticket_id}", response_model=TicketDetailResponse)
-def get_ticket_detail(ticket_id: int, db: Session = Depends(get_db)):
+def get_ticket_detail(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(require_hosted_user),
+):
     """Retrieve complete ticket detail including email thread, notes, replies, assignments, and audit trail."""
-    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    ticket = visible_tickets(db, current_user).filter(Ticket.id == ticket_id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail=f"Ticket #{ticket_id} not found.")
     return ticket
@@ -60,10 +72,10 @@ def update_ticket_status(
     ticket_id: int,
     status_update: TicketUpdateStatus,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user)
+    current_user: Optional[User] = Depends(require_hosted_user)
 ):
     """Update ticket workflow status and record the change in the ticket audit ledger."""
-    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    ticket = visible_tickets(db, current_user).filter(Ticket.id == ticket_id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail=f"Ticket #{ticket_id} not found.")
 
@@ -89,10 +101,10 @@ def add_internal_note(
     ticket_id: int,
     note_in: TicketNoteCreate,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user)
+    current_user: Optional[User] = Depends(require_hosted_user)
 ):
     """Add an internal staff note to the ticket dossier."""
-    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    ticket = visible_tickets(db, current_user).filter(Ticket.id == ticket_id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail=f"Ticket #{ticket_id} not found.")
 
@@ -123,7 +135,7 @@ def send_ticket_reply(
     ticket_id: int,
     reply_in: TicketReplyCreate,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user)
+    current_user: Optional[User] = Depends(require_hosted_user)
 ):
     """
     Staff-reviewed and staff-approved email response dispatch via Gmail API.
@@ -131,14 +143,16 @@ def send_ticket_reply(
     Staff must explicitly approve and trigger this endpoint.
     Actual delivery status is recorded. Never claims sent if delivery fails.
     """
-    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not reply_in.approve_and_send or not reply_in.body.strip():
+        raise HTTPException(status_code=422, detail="A non-empty reply and explicit approval are required.")
+    ticket = visible_tickets(db, current_user).filter(Ticket.id == ticket_id).first()
     if not ticket:
         raise HTTPException(status_code=404, detail=f"Ticket #{ticket_id} not found.")
 
     # Gmail's From header is commonly formatted as `Display Name <address>`;
     # pass only the parsed address to the Gmail API. Never send to UI/demo fallbacks.
     sender_address = parseaddr(ticket.email.sender or "")[1].strip()
-    recipient = parseaddr(reply_in.recipient or sender_address)[1].strip()
+    recipient = sender_address if settings.hosted else parseaddr(reply_in.recipient or sender_address)[1].strip()
     if not recipient or "@" not in recipient or recipient.lower() in {
         "student@thapar.edu", "emily.watson@thapar.edu"
     }:

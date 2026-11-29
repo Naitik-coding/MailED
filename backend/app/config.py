@@ -27,6 +27,14 @@ class Settings(BaseSettings):
     GMAIL_CLIENT_SECRET: str = os.getenv("GMAIL_CLIENT_SECRET", "")
     GMAIL_REFRESH_TOKEN: str = os.getenv("GMAIL_REFRESH_TOKEN", "")
     GMAIL_USER_EMAIL: str = os.getenv("GMAIL_USER_EMAIL", "ajha_be24@thapar.edu")
+
+    @property
+    def hosted(self) -> bool:
+        return bool(os.getenv("MAILED_FRONTEND_DIR"))
+
+    @property
+    def hosted_mail_requested(self) -> bool:
+        return self.hosted and any((self.GMAIL_CLIENT_ID, self.GMAIL_CLIENT_SECRET, self.GMAIL_REFRESH_TOKEN))
     
     # Demo Staff Seed Info
     DEMO_STAFF_INSTITUTE_ID: str = "0001"

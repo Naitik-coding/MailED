@@ -9,14 +9,14 @@ from backend.app.models.ticket import Ticket
 from backend.app.models.user import User
 from backend.app.schemas.sync import SyncLastEmailResponse, SyncStatusResponse
 from backend.app.services.email_processor import process_sync_last_email
-from backend.app.services.auth_service import get_current_user
+from backend.app.services.auth_service import require_hosted_admin
 
 router = APIRouter(prefix="/sync", tags=["Gmail Synchronization"])
 
 @router.post("/last-email", response_model=SyncLastEmailResponse)
 async def sync_last_email(
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user)
+    current_user: Optional[User] = Depends(require_hosted_admin)
 ):
     """
     Manually triggers fetching, classifying, and ticketing the newest unprocessed email.
@@ -30,7 +30,7 @@ async def sync_last_email(
     result = await process_sync_last_email(db)
     return result
 
-@router.get("/status", response_model=SyncStatusResponse)
+@router.get("/status", response_model=SyncStatusResponse, dependencies=[Depends(require_hosted_admin)])
 def get_sync_status(db: Session = Depends(get_db)):
     """Returns the most recent manual sync outcome, timestamp, and totals."""
     last_log = db.query(SyncLog).order_by(SyncLog.timestamp.desc()).first()

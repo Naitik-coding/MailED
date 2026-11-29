@@ -9,7 +9,9 @@ from backend.app.models.ticket import Ticket
 
 router = APIRouter(prefix="/departments", tags=["Departments"])
 
-@router.get("", response_model=List[Dict[str, Any]])
+from backend.app.services.auth_service import require_hosted_admin
+
+@router.get("", response_model=List[Dict[str, Any]], dependencies=[Depends(require_hosted_admin)])
 def get_departments(db: Session = Depends(get_db)):
     """Returns the list of 7 supported departments with active ticket counts."""
     counts = dict(
