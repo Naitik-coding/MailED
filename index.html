@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MailEd - Academic Operations & Email Ticketing Platform</title>
+
+  <!-- Google Fonts & Material Symbols -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+
+  <!-- Tailwind CDN with Custom Design System Config -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface": "#f8f9ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-low": "#eff4ff",
+            "surface-container": "#e5eeff",
+            "surface-container-high": "#dce9ff",
+            "surface-container-highest": "#d3e4fe",
+            "primary": "#0b1c30",
+            "primary-container": "#0e1c2f",
+            "secondary": "#0054cd",
+            "secondary-container": "#316ee9",
+            "tertiary": "#10b981",
+            "tertiary-container": "#009668",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "on-surface": "#0b1c30",
+            "on-surface-variant": "#44474c",
+            "outline": "#75777d",
+            "outline-variant": "#c5c6cd"
+          },
+          fontFamily: {
+            "headline": ["Plus Jakarta Sans", "sans-serif"],
+            "body": ["Inter", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="bg-surface font-body text-on-surface antialiased">
+
+  <!-- Mount points for role-aware dynamic components -->
+  <div id="header-container"></div>
+  <div id="sidebar-container"></div>
+
+  <!-- Main Viewport Container -->
+  <div id="app-layout" class="min-h-screen">
+    <main class="w-full" id="app-viewport">
+      <!-- Injected by Router -->
+    </main>
+  </div>
+  <!-- Command Palette Modal (⌘K) -->
+  <div id="command-palette-modal" class="hidden fixed inset-0 z-50 bg-[#0b1c30]/50 backdrop-blur-sm flex items-start justify-center pt-20 px-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="p-4 border-b border-slate-100 flex items-center gap-3">
+        <span class="material-symbols-outlined text-slate-400 text-[22px]">search</span>
+        <input id="command-input" type="text" placeholder="Type a command or search tickets, students, policies..." class="w-full text-sm font-medium text-[#0b1c30] focus:outline-none placeholder:text-slate-400">
+        <kbd id="btn-close-command-palette" class="text-xs bg-[#eff4ff] text-slate-500 px-2 py-1 rounded font-semibold cursor-pointer">ESC</kbd>
+      </div>
+      <div id="command-results" class="max-h-96 overflow-y-auto p-2 text-xs divide-y divide-slate-100">
+      </div>
+    </div>
+  </div>
+
+  <!-- Campus Settings Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-[#0b1c30]/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 p-6 animate-fade-in flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-headline font-bold text-lg text-[#0b1c30]">Campus Operations Settings</h3>
+        <button id="btn-close-settings" class="text-slate-400 hover:text-slate-600"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="flex flex-col gap-3 text-xs">
+        <div class="flex flex-col gap-1">
+          <label class="font-semibold text-slate-700">Default SLA P2 Warning Threshold</label>
+          <select class="bg-[#eff4ff] p-2 rounded-lg border border-slate-200 font-semibold">
+            <option>2 Hours (Standard Academic Policy)</option>
+            <option>4 Hours (Standard Financial Aid Policy)</option>
+            <option>1 Hour (Urgent Housing Emergency)</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="font-semibold text-slate-700">Unclassified Email Routing</label>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button id="btn-save-settings" class="px-4 py-2 bg-[#0054cd] text-white font-semibold text-xs rounded-lg hover:bg-[#0040a1]">Save Configuration</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- App Entry Point Module -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
