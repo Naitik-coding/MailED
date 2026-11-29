@@ -10,7 +10,12 @@ from sqlalchemy.orm import Session
 
 from backend.app.config import settings
 from backend.app.database import engine, Base, SessionLocal
-from backend.app.services.auth_service import seed_demo_staff, seed_demo_admin
+from backend.app.services.auth_service import (
+    get_password_hash,
+    seed_demo_admin,
+    seed_demo_staff,
+    verify_password,
+)
 from backend.app.routers import (
     auth,
     sync,
@@ -20,10 +25,20 @@ from backend.app.routers import (
     departments
 )
 
-def seed_initial_demo_records(db: Session):
+def seed_initial_demo_records(db: Session, *, apply_configured_passwords: bool = False):
     """Seed demo accounts without inserting sample email or ticket records."""
-    seed_demo_staff(db)
-    seed_demo_admin(db)
+    staff = seed_demo_staff(db)
+    admin = seed_demo_admin(db)
+    if apply_configured_passwords:
+        # Apply explicitly configured deployment passwords to existing accounts.
+        # Defaults and login requests must not reset stored credentials.
+        for user, env_key in (
+            (staff, "DEMO_STAFF_PASSWORD"),
+            (admin, "DEMO_ADMIN_PASSWORD"),
+        ):
+            password = os.getenv(env_key)
+            if password and not verify_password(password, user.hashed_password):
+                user.hashed_password = get_password_hash(password)
     db.commit()
 
 @asynccontextmanager
@@ -32,7 +47,7 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
-        seed_initial_demo_records(db)
+        seed_initial_demo_records(db, apply_configured_passwords=True)
     finally:
         db.close()
     yield
