@@ -41,7 +41,6 @@ const state = {
   lastSyncTimeText: 'Ready',
   loginTab: 'login',
   loginError: '',
-  composerMode: 'email',
   isSyncing: false
 };
 
@@ -465,10 +464,11 @@ function attachTicketManagementListeners(ticket) {
   const textarea = document.getElementById('composer-textarea');
   const btnSend = document.getElementById('btn-send-response');
   const btnSendText = document.getElementById('btn-send-response-text');
+  let composerMode = 'email';
 
   if (tabEmail && tabNote && textarea && btnSend) {
     tabEmail.onclick = () => {
-      state.composerMode = 'email';
+      composerMode = 'email';
       tabEmail.className = "composer-tab-btn px-4 py-2 rounded-t-lg text-xs font-bold bg-white text-[#0054cd] shadow-sm flex items-center gap-1.5";
       tabNote.className = "composer-tab-btn px-4 py-2 rounded-t-lg text-xs font-semibold text-slate-600 hover:text-[#0b1c30] flex items-center gap-1.5";
       textarea.placeholder = `Type your official response to ${ticket.student?.name || 'Inquirer'}...`;
@@ -477,7 +477,7 @@ function attachTicketManagementListeners(ticket) {
     };
 
     tabNote.onclick = () => {
-      state.composerMode = 'note';
+      composerMode = 'note';
       tabNote.className = "composer-tab-btn px-4 py-2 rounded-t-lg text-xs font-bold bg-[#fffbeb] text-[#92400e] shadow-sm flex items-center gap-1.5";
       tabEmail.className = "composer-tab-btn px-4 py-2 rounded-t-lg text-xs font-semibold text-slate-600 hover:text-[#0b1c30] flex items-center gap-1.5";
       textarea.placeholder = "Type an internal staff note for case dossier (Will NOT be sent to student)...";
@@ -491,7 +491,8 @@ function attachTicketManagementListeners(ticket) {
     btnSend.onclick = async () => {
       const text = textarea.value.trim();
       if (!text) {
-        showToast('Please type a message before submitting.', 'warning');
+        showToast(composerMode === 'note' ? 'Type an internal note first.' : 'Type your reply before sending.', 'warning');
+        textarea.focus();
         return;
       }
 
@@ -500,7 +501,7 @@ function attachTicketManagementListeners(ticket) {
       if (btnSendText) btnSendText.textContent = "Processing...";
 
       try {
-        if (state.composerMode === 'note') {
+        if (composerMode === 'note') {
           if (ticket.backend_id) {
             await api.addNote(ticket.backend_id, text);
           }
@@ -523,10 +524,12 @@ function attachTicketManagementListeners(ticket) {
               ticket.status = "Resolved";
               showToast(`Approved response dispatched via Gmail to ${replyResult.recipient}!`, 'success');
             } else {
-              showToast(`Reply recorded in audit ledger. (Note: Live Gmail dispatch requires credentials in .env)`, 'warning');
+              showToast('Gmail did not send this reply. Your draft is still here.', 'error');
+              return;
             }
           } else {
             showToast('This is a local demo ticket with no verified sender address. Reply was not sent.', 'warning');
+            return;
           }
         }
         await handleSelectTicket(ticket.id);
