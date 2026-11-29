@@ -47,10 +47,10 @@ async function request(endpoint, options = {}) {
 
 export const api = {
   // Authentication & Session
-  async login(institute_id, username, password) {
+  async login(institute_id, username, password, mail_access_code = '') {
     const data = await request('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ institute_id, username, password })
+      body: JSON.stringify({ institute_id, username, password, mail_access_code })
     });
     setAuthToken(data.access_token);
     setStoredUser(data.user);

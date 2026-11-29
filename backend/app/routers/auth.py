@@ -1,4 +1,5 @@
 from typing import List, Dict, Any
+import hmac
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -11,6 +12,7 @@ from backend.app.schemas.auth import UserLogin, UserRegister, UserResponse, Toke
 from backend.app.services.auth_service import (
     verify_password,
     can_sign_in,
+    mail_access_claim,
     require_hosted_admin,
     get_password_hash,
     create_access_token,
@@ -49,7 +51,15 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
             detail="User account is deactivated."
         )
 
-    access_token = create_access_token(data={"sub": user.username, "dept": user.department, "role": user.role})
+    claims = {"sub": user.username, "dept": user.department, "role": user.role}
+    if settings.hosted_mail_requested:
+        access_code = settings.GMAIL_PORTAL_ACCESS_CODE
+        if len(access_code) < 24:
+            raise HTTPException(status_code=503, detail="The hosted Gmail access code is not configured.")
+        if not hmac.compare_digest(credentials.mail_access_code.encode(), access_code.encode()):
+            raise HTTPException(status_code=401, detail="Enter the private Gmail access code to sign in.")
+        claims["mail_access"] = mail_access_claim(access_code)
+    access_token = create_access_token(data=claims)
     return {"access_token": access_token, "token_type": "bearer", "user": user}
 
 @router.post("/register", response_model=Token)

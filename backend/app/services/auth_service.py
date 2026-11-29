@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import hmac
 from typing import Optional
 import jwt
 import bcrypt
@@ -35,6 +36,9 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
+
+def mail_access_claim(code: str) -> str:
+    return hmac.new(settings.SECRET_KEY.encode(), code.encode(), "sha256").hexdigest()
 
 def seed_demo_admin(db: Session) -> User:
     """Idempotently seed the official demo administrator account."""
@@ -99,6 +103,11 @@ def get_current_user(token: Optional[str] = Depends(oauth2_scheme), db: Session 
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         username: str = payload.get("sub")
         if username is None:
+            return None
+        if settings.hosted_mail_requested and (
+            len(settings.GMAIL_PORTAL_ACCESS_CODE) < 24
+            or payload.get("mail_access") != mail_access_claim(settings.GMAIL_PORTAL_ACCESS_CODE)
+        ):
             return None
     except Exception:
         return None

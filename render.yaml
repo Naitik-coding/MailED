@@ -18,6 +18,16 @@ services:
         generateValue: true
       - key: DEMO_STAFF_PASSWORD
         generateValue: true
+      - key: GMAIL_PORTAL_ACCESS_CODE
+        generateValue: true
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
+      - key: GMAIL_USER_EMAIL
+        sync: false
 
 databases:
   - name: mailed-db

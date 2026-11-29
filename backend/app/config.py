@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     GMAIL_CLIENT_SECRET: str = os.getenv("GMAIL_CLIENT_SECRET", "")
     GMAIL_REFRESH_TOKEN: str = os.getenv("GMAIL_REFRESH_TOKEN", "")
     GMAIL_USER_EMAIL: str = os.getenv("GMAIL_USER_EMAIL", "ajha_be24@thapar.edu")
+    GMAIL_PORTAL_ACCESS_CODE: str = ""
 
     @property
     def hosted(self) -> bool:

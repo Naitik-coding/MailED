@@ -48,6 +48,12 @@ export function renderLoginView(activeTab = 'login', errorMsg = '') {
                 <label class="font-semibold text-slate-700">Password</label>
                 <input type="password" id="page-login-password" required autocomplete="current-password" placeholder="Enter password" class="bg-[#eff4ff] p-2.5 rounded-xl border border-slate-200 font-medium text-[#0b1c30] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0054cd]">
               </div>
+              ${import.meta.env.VITE_API_URL === '/api/v1' ? `
+                <div class="flex flex-col gap-1">
+                  <label for="page-login-mail-code" class="font-semibold text-slate-700">Private Gmail access code</label>
+                  <input type="password" id="page-login-mail-code" autocomplete="off" placeholder="Required when live Gmail is connected" class="bg-[#eff4ff] p-2.5 rounded-xl border border-slate-200">
+                </div>
+              ` : ''}
               <button type="submit" id="btn-page-login-submit" class="w-full py-2.5 bg-[#0054cd] text-white font-bold text-xs rounded-xl hover:bg-[#0040a1] transition-all shadow-md mt-2 flex items-center justify-center gap-2">
                 <span class="material-symbols-outlined text-[18px]">lock_open</span>
                 <span>Sign In &amp; Launch Portal</span>

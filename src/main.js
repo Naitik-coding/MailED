@@ -571,12 +571,13 @@ function attachLoginViewListeners() {
       const institute_id = document.getElementById('page-login-inst-id').value.trim();
       const username = document.getElementById('page-login-username').value.trim();
       const password = document.getElementById('page-login-password').value.trim();
+      const accessCode = document.getElementById('page-login-mail-code')?.value.trim() || '';
       const submitBtn = document.getElementById('btn-page-login-submit');
       if (submitBtn) submitBtn.disabled = true;
 
       let data;
       try {
-        data = await api.login(institute_id, username, password);
+        data = await api.login(institute_id, username, password, accessCode);
       } catch (err) {
         state.loginError = err.message;
         render();

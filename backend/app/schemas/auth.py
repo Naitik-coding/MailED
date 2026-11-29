@@ -6,6 +6,7 @@ class UserLogin(BaseModel):
     institute_id: str
     username: str
     password: str
+    mail_access_code: str = ""
 
 class UserRegister(BaseModel):
     institute_id: str
